@@ -1,5 +1,9 @@
 import streamlit as st
 import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.express as px
+from plotly.subplots import make_subplots
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
 
@@ -13,28 +17,26 @@ def klasifikasi_anemia(gender, hb_val, mcv_val, mchc_val):
         tingkat = ctrl.Consequent(np.arange(0, 11, 0.1), 'tingkat_keparahan')
     except Exception as e:
         st.error(f"Error in variable setup: {str(e)}")
-        return None, None
+        return None, None, None
 
     # Membership functions for Hemoglobin based on gender
     if gender == 'Pria':
-        # Male normal: ≥13.0 g/dL
         hb['berat'] = fuzz.trapmf(hb.universe, [5, 5, 8, 9])
         hb['sedang'] = fuzz.trimf(hb.universe, [8, 10, 12])
         hb['ringan'] = fuzz.trimf(hb.universe, [11, 12, 13])
         hb['normal'] = fuzz.trapmf(hb.universe, [12.5, 13, 20, 20])
-    else:  # Wanita
-        # Female normal: ≥12.0 g/dL
+    else:
         hb['berat'] = fuzz.trapmf(hb.universe, [5, 5, 8, 9])
         hb['sedang'] = fuzz.trimf(hb.universe, [8, 9.5, 11])
         hb['ringan'] = fuzz.trimf(hb.universe, [10, 11, 12])
         hb['normal'] = fuzz.trapmf(hb.universe, [11.5, 12, 20, 20])
 
-    # Membership functions for MCV (Mean Corpuscular Volume)
-    mcv['rendah'] = fuzz.trapmf(mcv.universe, [50, 50, 80, 85])      # Mikrositik
-    mcv['normal'] = fuzz.trimf(mcv.universe, [80, 88, 96])           # Normositik
-    mcv['tinggi'] = fuzz.trapmf(mcv.universe, [94, 100, 120, 120])   # Makrositik
+    # Membership functions for MCV
+    mcv['rendah'] = fuzz.trapmf(mcv.universe, [50, 50, 80, 85])
+    mcv['normal'] = fuzz.trimf(mcv.universe, [80, 88, 96])
+    mcv['tinggi'] = fuzz.trapmf(mcv.universe, [94, 100, 120, 120])
 
-    # Membership functions for MCHC (Mean Corpuscular Hemoglobin Concentration)
+    # Membership functions for MCHC
     mchc['rendah'] = fuzz.trapmf(mchc.universe, [25, 25, 32, 33])
     mchc['normal'] = fuzz.trimf(mchc.universe, [32, 34, 36])
     mchc['tinggi'] = fuzz.trapmf(mchc.universe, [35, 36, 40, 40])
@@ -50,29 +52,23 @@ def klasifikasi_anemia(gender, hb_val, mcv_val, mchc_val):
     tingkat['berat'] = fuzz.trimf(tingkat.universe, [7, 8.5, 10])
 
     try:
-        # Rules for anemia type classification (berdasarkan MCV dan MCHC)
-        # Mikrositik: MCV rendah DAN/ATAU MCHC rendah
+        # Rules for anemia type classification
         rule1 = ctrl.Rule(mcv['rendah'] & mchc['rendah'], jenis['mikrositik'])
         rule2 = ctrl.Rule(mcv['rendah'] & mchc['normal'], jenis['mikrositik'])
         rule3 = ctrl.Rule(mcv['rendah'] & mchc['tinggi'], jenis['mikrositik'])
-
-        # Normositik: MCV normal dengan MCHC apapun
         rule4 = ctrl.Rule(mcv['normal'] & mchc['rendah'], jenis['normositik'])
         rule5 = ctrl.Rule(mcv['normal'] & mchc['normal'], jenis['normositik'])
         rule6 = ctrl.Rule(mcv['normal'] & mchc['tinggi'], jenis['normositik'])
-
-        # Makrositik: MCV tinggi dengan MCHC apapun
         rule7 = ctrl.Rule(mcv['tinggi'] & mchc['rendah'], jenis['makrositik'])
         rule8 = ctrl.Rule(mcv['tinggi'] & mchc['normal'], jenis['makrositik'])
         rule9 = ctrl.Rule(mcv['tinggi'] & mchc['tinggi'], jenis['makrositik'])
 
-        # Rules for severity classification (berdasarkan Hemoglobin)
+        # Rules for severity classification
         rule10 = ctrl.Rule(hb['normal'], tingkat['normal'])
         rule11 = ctrl.Rule(hb['ringan'], tingkat['ringan'])
         rule12 = ctrl.Rule(hb['sedang'], tingkat['sedang'])
         rule13 = ctrl.Rule(hb['berat'], tingkat['berat'])
 
-        # Create control systems
         jenis_rules = [rule1, rule2, rule3, rule4, rule5, rule6, rule7, rule8, rule9]
         tingkat_rules = [rule10, rule11, rule12, rule13]
 
@@ -84,10 +80,9 @@ def klasifikasi_anemia(gender, hb_val, mcv_val, mchc_val):
 
     except Exception as e:
         st.error(f"Error in rules setup: {str(e)}")
-        return None, None
+        return None, None, None
 
     try:
-        # Input values - ensure values are within the universe range
         hb_val_bounded = max(5.1, min(20.9, hb_val))
         mcv_val_bounded = max(50.1, min(120.9, mcv_val))
         mchc_val_bounded = max(25.1, min(40.9, mchc_val))
@@ -119,21 +114,193 @@ def klasifikasi_anemia(gender, hb_val, mcv_val, mchc_val):
         else:
             tingkat_label = "Berat"
 
-        return jenis_label, tingkat_label
+        # Return membership functions for visualization
+        membership_data = {
+            'hb': hb, 'mcv': mcv, 'mchc': mchc, 'jenis': jenis, 'tingkat': tingkat,
+            'hb_val': hb_val_bounded, 'mcv_val': mcv_val_bounded, 'mchc_val': mchc_val_bounded,
+            'jenis_val': jenis_val, 'tingkat_val': tingkat_val
+        }
+
+        return jenis_label, tingkat_label, membership_data
 
     except Exception as e:
         st.error(f"Error in classification: {str(e)}")
-        return None, None
+        return None, None, None
+
+def create_membership_plot(membership_var, var_name, current_val, gender=None):
+    """Create interactive membership function plot"""
+    fig = go.Figure()
+
+    colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7']
+
+    for i, (label, mf) in enumerate(membership_var.terms.items()):
+        membership_values = fuzz.interp_membership(membership_var.universe, mf.mf, membership_var.universe)
+        fig.add_trace(go.Scatter(
+            x=membership_var.universe,
+            y=membership_values,
+            mode='lines',
+            name=label.capitalize(),
+            line=dict(color=colors[i % len(colors)], width=2),
+            fill='tonexty' if i > 0 else 'tozeroy',
+            opacity=0.6
+        ))
+
+    # Add current value indicator
+    if current_val is not None:
+        fig.add_vline(
+            x=current_val,
+            line_dash="dash",
+            line_color="red",
+            line_width=3,
+            annotation_text=f"Input: {current_val:.1f}"
+        )
+
+    # Gender-specific reference lines for hemoglobin
+    if var_name == "Hemoglobin" and gender:
+        normal_threshold = 13.0 if gender == 'Pria' else 12.0
+        fig.add_vline(
+            x=normal_threshold,
+            line_dash="dot",
+            line_color="green",
+            line_width=2,
+            annotation_text=f"Normal {gender}: ≥{normal_threshold}"
+        )
+
+    fig.update_layout(
+        title=f"Fungsi Keanggotaan - {var_name}",
+        xaxis_title=f"{var_name} Value",
+        yaxis_title="Membership Degree",
+        height=400,
+        showlegend=True,
+        template="plotly_white"
+    )
+
+    return fig
+
+def create_result_radar_chart(hb_val, mcv_val, mchc_val, gender):
+    """Create radar chart comparing input values to normal ranges"""
+
+    # Normal ranges
+    if gender == 'Pria':
+        normal_hb_min, normal_hb_max = 13.0, 17.0
+    else:
+        normal_hb_min, normal_hb_max = 12.0, 15.5
+
+    normal_mcv_min, normal_mcv_max = 80, 96
+    normal_mchc_min, normal_mchc_max = 32, 36
+
+    # Calculate percentages relative to normal range
+    hb_pct = min(100, max(0, ((hb_val - normal_hb_min) / (normal_hb_max - normal_hb_min)) * 100))
+    mcv_pct = min(100, max(0, ((mcv_val - normal_mcv_min) / (normal_mcv_max - normal_mcv_min)) * 100))
+    mchc_pct = min(100, max(0, ((mchc_val - normal_mchc_min) / (normal_mchc_max - normal_mchc_min)) * 100))
+
+    fig = go.Figure()
+
+    # Patient values
+    fig.add_trace(go.Scatterpolar(
+        r=[hb_pct, mcv_pct, mchc_pct],
+        theta=['Hemoglobin', 'MCV', 'MCHC'],
+        fill='toself',
+        name='Nilai Pasien',
+        line_color='rgb(255, 99, 71)',
+        fillcolor='rgba(255, 99, 71, 0.3)'
+    ))
+
+    # Normal range (100% = upper normal)
+    fig.add_trace(go.Scatterpolar(
+        r=[100, 100, 100],
+        theta=['Hemoglobin', 'MCV', 'MCHC'],
+        fill='toself',
+        name='Batas Normal Atas',
+        line_color='rgb(50, 205, 50)',
+        fillcolor='rgba(50, 205, 50, 0.1)'
+    ))
+
+    fig.update_layout(
+        polar=dict(
+            radialaxis=dict(
+                visible=True,
+                range=[0, 120]
+            )
+        ),
+        showlegend=True,
+        title="Perbandingan dengan Nilai Normal",
+        height=400
+    )
+
+    return fig
+
+def create_classification_distribution():
+    """Create sample data distribution for different anemia types"""
+    np.random.seed(42)
+
+    # Generate sample data for different anemia types
+    n_samples = 100
+
+    # Mikrositik (Iron deficiency)
+    mikro_hb = np.random.normal(9.5, 1.5, n_samples//3)
+    mikro_mcv = np.random.normal(75, 5, n_samples//3)
+    mikro_type = ['Mikrositik'] * (n_samples//3)
+
+    # Normositik (Chronic disease)
+    normo_hb = np.random.normal(10.5, 1.0, n_samples//3)
+    normo_mcv = np.random.normal(88, 4, n_samples//3)
+    normo_type = ['Normositik'] * (n_samples//3)
+
+    # Makrositik (B12/Folate deficiency)
+    makro_hb = np.random.normal(9.0, 1.2, n_samples//3)
+    makro_mcv = np.random.normal(105, 8, n_samples//3)
+    makro_type = ['Makrositik'] * (n_samples//3)
+
+    df = pd.DataFrame({
+        'Hemoglobin': np.concatenate([mikro_hb, normo_hb, makro_hb]),
+        'MCV': np.concatenate([mikro_mcv, normo_mcv, makro_mcv]),
+        'Type': mikro_type + normo_type + makro_type
+    })
+
+    return df
+
+def create_scatter_plot_with_patient(df, patient_hb, patient_mcv, patient_type):
+    """Create scatter plot showing patient position relative to typical patterns"""
+
+    fig = px.scatter(df, x='MCV', y='Hemoglobin', color='Type',
+                     title="Distribusi Pola Anemia (Data Simulasi)",
+                     color_discrete_map={
+                         'Mikrositik': '#FF6B6B',
+                         'Normositik': '#4ECDC4',
+                         'Makrositik': '#45B7D1'
+                     })
+
+    # Add patient point
+    fig.add_scatter(x=[patient_mcv], y=[patient_hb],
+                   mode='markers',
+                   marker=dict(size=15, color='red', symbol='star',
+                             line=dict(width=2, color='darkred')),
+                   name=f'Pasien ({patient_type})')
+
+    # Add reference lines
+    fig.add_hline(y=12, line_dash="dash", line_color="green",
+                  annotation_text="Normal Hb (Wanita)")
+    fig.add_hline(y=13, line_dash="dash", line_color="blue",
+                  annotation_text="Normal Hb (Pria)")
+    fig.add_vline(x=80, line_dash="dot", line_color="gray",
+                  annotation_text="MCV Normal Min")
+    fig.add_vline(x=96, line_dash="dot", line_color="gray",
+                  annotation_text="MCV Normal Max")
+
+    fig.update_layout(height=500, template="plotly_white")
+
+    return fig
 
 # Streamlit UI
 st.set_page_config(
-    page_title="Sistem Klasifikasi Anemia",
+    page_title="Sistem Klasifikasi Anemia Advanced",
     page_icon="🩸",
     layout="wide"
 )
 
-st.title("🩸 Sistem Pendukung Klasifikasi Anemia")
-st.header("Berdasarkan Logika Fuzzy Mamdani")
+st.title("🩸 Sistem Klasifikasi Anemia Advanced")
+st.header("Dengan Visualisasi Logika Fuzzy Mamdani")
 
 st.warning(
     "PERHATIAN: Hasil dari sistem ini adalah interpretasi simulatif dan edukatif, "
@@ -141,159 +308,365 @@ st.warning(
     "untuk diagnosis yang akurat."
 )
 
-# Add medical reference information
-with st.expander("📋 Nilai Referensi Normal"):
-    st.write("**Hemoglobin (Hb):**")
-    st.write("- Pria: 13.0 - 17.0 g/dL")
-    st.write("- Wanita: 12.0 - 15.5 g/dL")
-    st.write("**MCV (Mean Corpuscular Volume):** 80 - 96 fL")
-    st.write("**MCHC (Mean Corpuscular Hemoglobin Concentration):** 32 - 36 g/dL")
+# Sidebar for navigation
+with st.sidebar:
+    st.header("📋 Navigasi")
+    section = st.radio("Pilih Bagian:", [
+        "🔬 Input & Klasifikasi",
+        "📊 Visualisasi Fuzzy",
+        "📈 Analisis Distribusi",
+        "ℹ️ Informasi Medis"
+    ])
 
-st.divider()
+if section == "🔬 Input & Klasifikasi":
+    st.subheader("Input Data Pasien & Hasil Klasifikasi")
 
-st.subheader("1. Masukkan Data Pasien")
-
-# Gender selection
-gender = st.radio(
-    "Pilih Jenis Kelamin",
-    options=['Pria', 'Wanita'],
-    horizontal=True,
-    help="Pilih jenis kelamin pasien untuk penentuan nilai referensi hemoglobin yang sesuai"
-)
-
-col1, col2, col3 = st.columns(3)
-
-with col1:
-    hb = st.number_input(
-        "Hemoglobin (g/dL)",
-        min_value=5.0,
-        max_value=20.0,
-        value=13.0 if gender == 'Pria' else 12.0,
-        step=0.1,
-        help="Kadar hemoglobin dalam darah"
+    # Gender selection
+    gender = st.radio(
+        "Pilih Jenis Kelamin",
+        options=['Pria', 'Wanita'],
+        horizontal=True
     )
 
-with col2:
-    mcv = st.number_input(
-        "MCV (fL)",
-        min_value=50.0,
-        max_value=120.0,
-        value=88.0,
-        step=0.1,
-        help="Rata-rata volume sel darah merah"
-    )
+    col1, col2, col3 = st.columns(3)
 
-with col3:
-    mchc = st.number_input(
-        "MCHC (g/dL)",
-        min_value=25.0,
-        max_value=40.0,
-        value=34.0,
-        step=0.1,
-        help="Konsentrasi rata-rata hemoglobin dalam sel darah merah"
-    )
+    with col1:
+        hb = st.number_input(
+            "Hemoglobin (g/dL)",
+            min_value=5.0,
+            max_value=20.0,
+            value=13.0 if gender == 'Pria' else 12.0,
+            step=0.1
+        )
 
-if st.button("Klasifikasikan Kondisi", type="primary", use_container_width=True):
-    with st.spinner("Menganalisis data..."):
-        jenis_anemia, tingkat_keparahan = klasifikasi_anemia(gender, hb, mcv, mchc)
+    with col2:
+        mcv = st.number_input(
+            "MCV (fL)",
+            min_value=50.0,
+            max_value=120.0,
+            value=88.0,
+            step=0.1
+        )
 
-    if jenis_anemia and tingkat_keparahan:
-        st.subheader("2. Hasil Klasifikasi")
+    with col3:
+        mchc = st.number_input(
+            "MCHC (g/dL)",
+            min_value=25.0,
+            max_value=40.0,
+            value=34.0,
+            step=0.1
+        )
 
-        # Determine normal thresholds
-        normal_hb = 13.0 if gender == 'Pria' else 12.0
+    if st.button("🔍 Analisis Lengkap", type="primary", use_container_width=True):
+        with st.spinner("Melakukan analisis komprehensif..."):
+            result = klasifikasi_anemia(gender, hb, mcv, mchc)
 
-        # Color coding for results
-        if tingkat_keparahan == "Normal":
-            severity_color = "🟢"
-        elif tingkat_keparahan == "Ringan":
-            severity_color = "🟡"
-        elif tingkat_keparahan == "Sedang":
-            severity_color = "🟠"
-        else:
-            severity_color = "🔴"
+        if result[0] and result[1]:
+            jenis_anemia, tingkat_keparahan, membership_data = result
 
+            # Store results in session state for other sections
+            st.session_state.update({
+                'results': (jenis_anemia, tingkat_keparahan, membership_data),
+                'input_values': (gender, hb, mcv, mchc)
+            })
+
+            # Results display
+            st.subheader("🎯 Hasil Klasifikasi")
+
+            normal_hb = 13.0 if gender == 'Pria' else 12.0
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                if tingkat_keparahan == "Normal":
+                    st.success(f"✅ **{tingkat_keparahan}**")
+                elif tingkat_keparahan == "Ringan":
+                    st.warning(f"⚠️ **Anemia {tingkat_keparahan}**")
+                else:
+                    st.error(f"🚨 **Anemia {tingkat_keparahan}**")
+
+            with col2:
+                st.info(f"🔬 **Jenis: {jenis_anemia}**")
+
+            with col3:
+                st.metric("Hemoglobin", f"{hb:.1f} g/dL",
+                         f"{hb - normal_hb:+.1f} dari normal")
+
+            # Radar chart
+            st.subheader("📊 Perbandingan dengan Nilai Normal")
+            radar_fig = create_result_radar_chart(hb, mcv, mchc, gender)
+            st.plotly_chart(radar_fig, use_container_width=True)
+
+            # Detailed interpretation
+            st.subheader("📋 Interpretasi Medis")
+
+            if tingkat_keparahan != "Normal":
+                interpretasi = {
+                    "Mikrositik": {
+                        "deskripsi": "Sel darah merah berukuran kecil (MCV < 80 fL)",
+                        "penyebab": "Defisiensi zat besi, Talasemia, Penyakit kronis",
+                        "tindakan": "Evaluasi status besi, Tes hemoglobin elektroforesis"
+                    },
+                    "Normositik": {
+                        "deskripsi": "Sel darah merah berukuran normal (MCV 80-96 fL)",
+                        "penyebab": "Penyakit ginjal kronis, Kehilangan darah akut, Penyakit kronis",
+                        "tindakan": "Evaluasi fungsi ginjal, Cari sumber perdarahan"
+                    },
+                    "Makrositik": {
+                        "deskripsi": "Sel darah merah berukuran besar (MCV > 96 fL)",
+                        "penyebab": "Defisiensi B12/Folat, Hipotiroid, Penyakit hati",
+                        "tindakan": "Periksa B12, folat, fungsi tiroid dan hati"
+                    }
+                }
+
+                info = interpretasi[jenis_anemia]
+
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.markdown(f"**📝 Deskripsi:**\n{info['deskripsi']}")
+                    st.markdown(f"**🔍 Kemungkinan Penyebab:**\n{info['penyebab']}")
+
+                with col2:
+                    st.markdown(f"**⚕️ Tindakan Lanjutan:**\n{info['tindakan']}")
+
+                    severity_advice = {
+                        "Ringan": "Monitoring rutin, perbaikan nutrisi",
+                        "Sedang": "Evaluasi medis, pertimbangkan terapi",
+                        "Berat": "Rujukan segera ke spesialis hematologi"
+                    }
+                    st.markdown(f"**🚨 Rekomendasi:**\n{severity_advice.get(tingkat_keparahan, 'Konsultasi dokter')}")
+
+elif section == "📊 Visualisasi Fuzzy":
+    st.subheader("Visualisasi Fungsi Keanggotaan Fuzzy")
+
+    if 'results' in st.session_state:
+        jenis_anemia, tingkat_keparahan, membership_data = st.session_state['results']
+        gender, hb, mcv, mchc = st.session_state['input_values']
+
+        # Create tabs for different visualizations
+        tab1, tab2, tab3 = st.tabs(["🔬 Input Variables", "📊 Output Variables", "🎯 Activation Levels"])
+
+        with tab1:
+            col1, col2 = st.columns(2)
+
+            with col1:
+                hb_fig = create_membership_plot(membership_data['hb'], "Hemoglobin", hb, gender)
+                st.plotly_chart(hb_fig, use_container_width=True)
+
+                mcv_fig = create_membership_plot(membership_data['mcv'], "MCV", mcv)
+                st.plotly_chart(mcv_fig, use_container_width=True)
+
+            with col2:
+                mchc_fig = create_membership_plot(membership_data['mchc'], "MCHC", mchc)
+                st.plotly_chart(mchc_fig, use_container_width=True)
+
+        with tab2:
+            col1, col2 = st.columns(2)
+
+            with col1:
+                jenis_fig = create_membership_plot(membership_data['jenis'], "Jenis Anemia", membership_data['jenis_val'])
+                st.plotly_chart(jenis_fig, use_container_width=True)
+
+            with col2:
+                tingkat_fig = create_membership_plot(membership_data['tingkat'], "Tingkat Keparahan", membership_data['tingkat_val'])
+                st.plotly_chart(tingkat_fig, use_container_width=True)
+
+        with tab3:
+            st.markdown("### Tingkat Aktivasi untuk Setiap Kategori")
+
+            # Calculate membership degrees
+            hb_memberships = {}
+            for label, mf in membership_data['hb'].terms.items():
+                degree = fuzz.interp_membership(membership_data['hb'].universe, mf.mf, hb)
+                hb_memberships[label] = degree
+
+            mcv_memberships = {}
+            for label, mf in membership_data['mcv'].terms.items():
+                degree = fuzz.interp_membership(membership_data['mcv'].universe, mf.mf, mcv)
+                mcv_memberships[label] = degree
+
+            mchc_memberships = {}
+            for label, mf in membership_data['mchc'].terms.items():
+                degree = fuzz.interp_membership(membership_data['mchc'].universe, mf.mf, mchc)
+                mchc_memberships[label] = degree
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                st.markdown("**Hemoglobin Memberships:**")
+                for label, degree in hb_memberships.items():
+                    st.metric(label.capitalize(), f"{degree:.3f}")
+
+            with col2:
+                st.markdown("**MCV Memberships:**")
+                for label, degree in mcv_memberships.items():
+                    st.metric(label.capitalize(), f"{degree:.3f}")
+
+            with col3:
+                st.markdown("**MCHC Memberships:**")
+                for label, degree in mchc_memberships.items():
+                    st.metric(label.capitalize(), f"{degree:.3f}")
+
+    else:
+        st.info("👆 Silakan lakukan klasifikasi terlebih dahulu di bagian 'Input & Klasifikasi'")
+
+elif section == "📈 Analisis Distribusi":
+    st.subheader("Analisis Distribusi Pola Anemia")
+
+    # Generate sample data
+    df_sample = create_classification_distribution()
+
+    if 'results' in st.session_state:
+        jenis_anemia, tingkat_keparahan, membership_data = st.session_state['results']
+        gender, hb, mcv, mchc = st.session_state['input_values']
+
+        # Scatter plot with patient position
+        scatter_fig = create_scatter_plot_with_patient(df_sample, hb, mcv, jenis_anemia)
+        st.plotly_chart(scatter_fig, use_container_width=True)
+
+        # Distribution statistics
         col1, col2 = st.columns(2)
 
         with col1:
-            st.metric(
-                "Jenis Morfologi Sel",
-                jenis_anemia,
-                help="Berdasarkan ukuran sel darah merah (MCV) dan konsentrasi hemoglobin (MCHC)"
-            )
+            st.subheader("📊 Statistik Distribusi")
+            stats_df = df_sample.groupby('Type').agg({
+                'Hemoglobin': ['mean', 'std'],
+                'MCV': ['mean', 'std']
+            }).round(2)
+            st.dataframe(stats_df)
 
         with col2:
-            st.metric(
-                "Tingkat Keparahan",
-                f"{severity_color} {tingkat_keparahan}",
-                help="Berdasarkan kadar hemoglobin"
-            )
-
-        # Detailed explanation
-        st.subheader("3. Interpretasi Hasil")
-
-        if tingkat_keparahan == "Normal":
-            st.success(
-                f"✅ **Kondisi Normal**: Kadar hemoglobin ({hb:.1f} g/dL) berada dalam rentang normal "
-                f"untuk {'pria' if gender == 'Pria' else 'wanita'} (≥{normal_hb} g/dL)."
-            )
-
-            # Still show morphology info even if Hb is normal
-            if jenis_anemia == "Mikrositik" and (mcv < 80 or mchc < 32):
-                st.info("ℹ️ Meskipun hemoglobin normal, terdapat indikasi sel mikrositik yang mungkin perlu pemantauan.")
-            elif jenis_anemia == "Makrositik" and mcv > 96:
-                st.info("ℹ️ Meskipun hemoglobin normal, terdapat indikasi sel makrositik yang mungkin perlu pemantauan.")
-
-        else:
-            # Anemia detected
-            penjelasan = {
-                "Mikrositik": "Anemia dengan sel darah merah berukuran kecil (MCV < 80 fL). "
-                            "Sering disebabkan oleh defisiensi zat besi atau talasemia.",
-                "Normositik": "Anemia dengan sel darah merah berukuran normal (MCV 80-96 fL). "
-                            "Dapat disebabkan oleh penyakit kronis, kehilangan darah akut, atau gagal ginjal.",
-                "Makrositik": "Anemia dengan sel darah merah berukuran besar (MCV > 96 fL). "
-                            "Sering disebabkan oleh defisiensi vitamin B12, folat, atau penyakit hati."
-            }
-
-            keparahan_info = {
-                "Ringan": "Gejala mungkin ringan atau belum terasa jelas.",
-                "Sedang": "Gejala mulai mengganggu aktivitas sehari-hari.",
-                "Berat": "Memerlukan perhatian medis segera karena dapat mengganggu fungsi organ vital."
-            }
-
-            st.warning(
-                f"⚠️ **Terdeteksi Anemia {jenis_anemia} - {tingkat_keparahan}**\n\n"
-                f"{penjelasan[jenis_anemia]}\n\n"
-                f"**Tingkat Keparahan**: {keparahan_info[tingkat_keparahan]}"
-            )
-
-        # Show input summary
-        with st.expander("📊 Ringkasan Data Input"):
-            col1, col2, col3 = st.columns(3)
-            with col1:
-                status_hb = "Normal" if hb >= normal_hb else "Rendah"
-                st.metric("Hemoglobin", f"{hb:.1f} g/dL", delta=f"{status_hb}")
-
-            with col2:
-                if mcv < 80:
-                    status_mcv = "Rendah (Mikrositik)"
-                elif mcv > 96:
-                    status_mcv = "Tinggi (Makrositik)"
-                else:
-                    status_mcv = "Normal"
-                st.metric("MCV", f"{mcv:.1f} fL", delta=f"{status_mcv}")
-
-            with col3:
-                if mchc < 32:
-                    status_mchc = "Rendah"
-                elif mchc > 36:
-                    status_mchc = "Tinggi"
-                else:
-                    status_mchc = "Normal"
-                st.metric("MCHC", f"{mchc:.1f} g/dL", delta=f"{status_mchc}")
+            st.subheader("🎯 Posisi Pasien")
+            patient_stats = pd.DataFrame({
+                'Parameter': ['Hemoglobin', 'MCV', 'MCHC'],
+                'Nilai': [hb, mcv, mchc],
+                'Status': [
+                    'Normal' if hb >= (13.0 if gender == 'Pria' else 12.0) else 'Rendah',
+                    'Normal' if 80 <= mcv <= 96 else ('Rendah' if mcv < 80 else 'Tinggi'),
+                    'Normal' if 32 <= mchc <= 36 else ('Rendah' if mchc < 32 else 'Tinggi')
+                ]
+            })
+            st.dataframe(patient_stats, use_container_width=True)
 
     else:
-        st.error("❌ Terjadi kesalahan dalam perhitungan. Silakan periksa nilai input dan coba lagi.")
+        # Show sample distribution without patient
+        fig = px.scatter(df_sample, x='MCV', y='Hemoglobin', color='Type',
+                        title="Distribusi Pola Anemia (Data Simulasi)")
+        st.plotly_chart(fig, use_container_width=True)
+        st.info("👆 Lakukan klasifikasi untuk melihat posisi pasien pada distribusi")
 
-st.divider()
-st.caption("💡 Sistem ini menggunakan logika fuzzy untuk memberikan interpretasi hasil laboratorium. Hasil bersifat simulatif dan tidak menggantikan konsultasi medis profesional.")
+elif section == "ℹ️ Informasi Medis":
+    st.subheader("Informasi Medis dan Referensi")
+
+    tab1, tab2, tab3, tab4 = st.tabs(["📚 Nilai Normal", "🩺 Jenis Anemia", "⚕️ Interpretasi Klinis", "📋 About System"])
+
+    with tab1:
+        st.markdown("""
+        ### 📋 Nilai Referensi Normal
+
+        | Parameter | Pria | Wanita | Satuan |
+        |-----------|------|--------|---------|
+        | **Hemoglobin** | 13.0 - 17.0 | 12.0 - 15.5 | g/dL |
+        | **MCV** | 80 - 96 | 80 - 96 | fL |
+        | **MCHC** | 32 - 36 | 32 - 36 | g/dL |
+
+        ### 🎯 Kriteria Anemia (WHO)
+        - **Pria**: Hb < 13.0 g/dL
+        - **Wanita**: Hb < 12.0 g/dL
+        - **Anak 6-14 tahun**: Hb < 12.0 g/dL
+        - **Anak 6 bulan-6 tahun**: Hb < 11.0 g/dL
+
+        ### 📊 Tingkat Keparahan Anemia
+        - **Ringan**: Hb 10.0 - 12.9 g/dL (wanita), 10.0 - 13.9 g/dL (pria)
+        - **Sedang**: 8.0 - 9.9 g/dL
+        - **Berat**: < 8.0 g/dL
+        """)
+
+    with tab2:
+        st.markdown("""
+        ### 🔬 Klasifikasi Morfologis Anemia
+
+        #### 1. Anemia Mikrositik (MCV < 80 fL)
+        - **Defisiensi Besi**: MCV rendah, MCHC rendah, Feritin rendah
+        - **Talasemia**: MCV sangat rendah, jumlah sel darah merah normal/tinggi
+        - **Anemia Penyakit Kronis**: MCV normal/mikrositik ringan
+
+        #### 2. Anemia Normositik (MCV 80-96 fL)
+        - **Anemia Penyakit Kronis**
+        - **Anemia Hemolitik**
+        - **Anemia Aplastik**
+        - **Kehilangan Darah Akut**
+
+        #### 3. Anemia Makrositik (MCV > 96 fL)
+        - **Defisiensi Vitamin B12**
+        - **Defisiensi Folat**
+        - **Penyakit Hati**
+        - **Hipotiroidisme**
+        - **Penggunaan Obat-obatan**
+        """)
+
+    with tab3:
+        st.markdown("""
+        ### ⚕️ Pendekatan Diagnosis Anemia
+
+        #### 🩸 Pemeriksaan Awal
+        - Hitung darah lengkap (HDL)
+        - Indeks eritrosit (MCV, MCH, MCHC)
+        - Apusan darah tepi
+
+        #### 🔍 Pemeriksaan Penunjang
+        - **Mikrositik**: Feritin, TIBC, saturasi transferin
+        - **Makrositik**: Vitamin B12, folat, TSH, LFT
+        - **Normositik**: Retikulosit, LDH, bilirubin, tes fungsi ginjal
+
+        #### 📋 Algoritma Diagnosis
+        1. Tentukan ada/tidak anemia (berdasarkan Hb dan jenis kelamin)
+        2. Klasifikasi berdasarkan MCV
+        3. Evaluasi apusan darah tepi
+        4. Pemeriksaan penunjang sesuai kecurigaan
+        5. Diagnosis definitif dan penatalaksanaan
+        """)
+
+    with tab4:
+        st.markdown("""
+        ### 📋 Tentang Sistem Ini
+
+        #### 🎯 Tujuan
+        Sistem ini dikembangkan untuk tujuan edukasi dan simulasi klasifikasi anemia menggunakan logika fuzzy Mamdani.
+
+        #### ⚙️ Metodologi
+        - **Sistem Fuzzy**: Mamdani fuzzy inference system
+        - **Input**: Hemoglobin, MCV, MCHC
+        - **Output**: Jenis anemia dan tingkat keparahan
+        - **Aturan**: 13 rules fuzzy yang mengikuti pedoman klinis
+
+        #### 📊 Basis Pengetahuan
+        Sistem menggunakan kriteria dari:
+        - World Health Organization (WHO)
+        - Textbook of Hematology
+        - Pedoman praktik klinis
+
+        #### ⚠️ Disclaimer
+        **Sistem ini bukan pengganti diagnosis medis profesional.** Hasil yang diperoleh bersifat simulatif dan edukatif. Selalu konsultasikan dengan tenaga medis untuk diagnosis dan penatalaksanaan yang tepat.
+
+        #### 🏥 Dalam Kasus Darurat
+        Jika mengalami gejala anemia berat seperti:
+        - Sesak napas
+        - Nyeri dada
+        - Pingsan
+        - Denyut jantung sangat cepat
+
+        Segera cari pertolongan medis darurat!
+        """)
+
+# Footer
+st.markdown("---")
+st.markdown(
+    """
+    <div style='text-align: center'>
+        <p><em>Sistem Edukasi Klasifikasi Anemia - Logika Fuzzy Mamdani</em></p>
+        <p><small>Disclaimer: Hasil simulasi, bukan diagnosis medis resmi</small></p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
