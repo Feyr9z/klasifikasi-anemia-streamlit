@@ -7,6 +7,25 @@ from plotly.subplots import make_subplots
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
 
+# Tambahan: Validasi kombinasi nilai sebelum analisis
+def validate_input_combination(hb_val, mcv_val, mchc_val, gender):
+    """Validate input combination and provide warnings"""
+    warnings = []
+
+    # Validasi biologis
+    if mcv_val < 60 and mchc_val > 35:
+        warnings.append("⚠️ Kombinasi MCV sangat rendah dengan MCHC tinggi tidak biasa - periksa kembali nilai")
+
+    if mcv_val > 110 and mchc_val < 30:
+        warnings.append("⚠️ Kombinasi MCV sangat tinggi dengan MCHC rendah jarang terjadi")
+
+    # Validasi konsistensi klinis
+    normal_hb = 13.0 if gender == 'Pria' else 12.0
+    if hb_val >= normal_hb and (mcv_val < 70 or mcv_val > 110):
+        warnings.append("ℹ️ Hemoglobin normal dengan MCV abnormal - kemungkinan kondisi kompensasi")
+
+    return warnings
+
 def klasifikasi_anemia(gender, hb_val, mcv_val, mchc_val):
     try:
         # Universe variables
@@ -339,27 +358,112 @@ if section == "🔬 Input & Klasifikasi":
             step=0.1
         )
 
+    # Enhanced UX untuk MCV input
     with col2:
         mcv = st.number_input(
             "MCV (fL)",
             min_value=50.0,
             max_value=120.0,
             value=88.0,
-            step=0.1
+            step=0.1,
+            help="Mean Corpuscular Volume - Volume rata-rata sel darah merah"
         )
 
+        # Warning untuk nilai MCV ekstrem
+        if mcv < 60:
+            st.warning("⚠️ Nilai MCV sangat rendah - kemungkinan anemia mikrositik berat")
+        elif mcv < 70:
+            st.info("ℹ️ Nilai MCV rendah - mengarah ke anemia mikrositik")
+        elif mcv > 110:
+            st.warning("⚠️ Nilai MCV sangat tinggi - kemungkinan anemia makrositik berat")
+        elif mcv > 100:
+            st.info("ℹ️ Nilai MCV tinggi - mengarah ke anemia makrositik")
+
+        # Progress bar untuk visualisasi range
+        mcv_progress = min(100, max(0, ((mcv - 50) / (120 - 50)) * 100))
+        st.progress(mcv_progress / 100, text=f"Range: {mcv:.1f} fL")
+
+    # Enhanced UX untuk MCHC input
     with col3:
         mchc = st.number_input(
             "MCHC (g/dL)",
             min_value=25.0,
             max_value=40.0,
             value=34.0,
-            step=0.1
+            step=0.1,
+            help="Mean Corpuscular Hemoglobin Concentration - Konsentrasi Hb rata-rata dalam sel"
         )
 
-    if st.button("🔍 Analisis Lengkap", type="primary", use_container_width=True):
-        with st.spinner("Melakukan analisis komprehensif..."):
-            result = klasifikasi_anemia(gender, hb, mcv, mchc)
+        # Warning untuk nilai MCHC ekstrem
+        if mchc < 28:
+            st.error("🚨 Nilai MCHC sangat rendah - hipokromik berat")
+        elif mchc < 30:
+            st.warning("⚠️ Nilai MCHC rendah - hipokromik")
+        elif mchc < 32:
+            st.info("ℹ️ Nilai MCHC sedikit rendah")
+        elif mchc > 37:
+            st.warning("⚠️ Nilai MCHC tinggi - kemungkinan sferositosis atau lab error")
+        elif mchc > 39:
+            st.error("🚨 Nilai MCHC sangat tinggi - periksa ulang sampel")
+
+        # Progress bar untuk visualisasi range
+        mchc_progress = min(100, max(0, ((mchc - 25) / (40 - 25)) * 100))
+        st.progress(mchc_progress / 100, text=f"Range: {mchc:.1f} g/dL")
+
+    # Tambahkan validasi sebelum button analisis
+    validation_warnings = validate_input_combination(hb, mcv, mchc, gender)
+    if validation_warnings:
+        for warning in validation_warnings:
+            st.warning(warning)
+
+    # Enhanced button dengan kondisi
+    analysis_ready = True
+    if mcv < 50.1 or mcv > 119.9:
+        st.error("❌ Nilai MCV di luar rentang yang dapat dianalisis")
+        analysis_ready = False
+
+    if mchc < 25.1 or mchc > 39.9:
+        st.error("❌ Nilai MCHC di luar rentang yang dapat dianalisis")
+        analysis_ready = False
+
+    # Info tooltip untuk referensi cepat
+    st.info("""
+    📋 **Referensi Cepat:**
+    - **MCV Normal**: 80-96 fL | **Mikrositik**: <80 fL | **Makrositik**: >96 fL
+    - **MCHC Normal**: 32-36 g/dL | **Hipokromik**: <32 g/dL | **Hiperkromik**: >36 g/dL
+    """)
+
+    # Preview klasifikasi real-time
+    with st.expander("🔍 Preview Klasifikasi Real-time"):
+        if 50 < mcv < 120 and 25 < mchc < 40:
+            if mcv < 80:
+                preview_type = "Mikrositik"
+            elif mcv > 96:
+                preview_type = "Makrositik"
+            else:
+                preview_type = "Normositik"
+
+            st.write(f"Berdasarkan MCV ({mcv:.1f}) → **{preview_type}**")
+
+            normal_hb_threshold = 13.0 if gender == 'Pria' else 12.0
+            if hb < normal_hb_threshold:
+                severity_preview = "Ada Anemia"
+            else:
+                severity_preview = "Normal"
+
+            st.write(f"Berdasarkan Hb ({hb:.1f}) → **{severity_preview}**")
+        else:
+            st.write("Masukkan nilai dalam rentang normal untuk preview")
+
+    # Button dengan validasi
+    if analysis_ready:
+        if st.button("🔍 Analisis Lengkap", type="primary", use_container_width=True):
+            with st.spinner("Melakukan analisis komprehensif..."):
+                result = klasifikasi_anemia(gender, hb, mcv, mchc)
+            # SISA CODE ANALYSIS TETAP SAMA, JANGAN DIUBAH
+    else:
+        st.button("🔍 Analisis Lengkap", type="primary", use_container_width=True, disabled=True)
+        st.error("Perbaiki nilai input terlebih dahulu sebelum melakukan analisis")
 
         if result[0] and result[1]:
             jenis_anemia, tingkat_keparahan, membership_data = result
