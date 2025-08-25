@@ -1,0 +1,39 @@
+# Folder Virtual Environment
+# Folder ini berisi semua library Python yang diinstal dan bisa sangat besar.
+# Cukup sertakan file requirements.txt untuk menginstal ulang dependensi.
+venv/
+env/
+.venv/
+.env/
+
+# Cache dan file kompilasi Python
+# Dibuat secara otomatis saat Python dijalankan dan tidak perlu disimpan.
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Konfigurasi dan rahasia Streamlit
+# Folder.streamlit bisa berisi file secrets.toml yang tidak boleh diunggah.
+.streamlit/
+
+# File environment variables
+# Berisi kunci API atau kredensial database yang sensitif.
+.env
+
+# Konfigurasi spesifik IDE/Editor
+# Pengaturan personal untuk editor kode Anda.
+.vscode/
+.idea/
+
+# File sistem operasi
+# File metadata yang dibuat oleh macOS dan Windows.
+.DS_Store
+Thumbs.db
+
+# Dataset (jika berukuran besar)
+# Jika Anda menggunakan dataset dari Kaggle, jangan unggah filenya.
+# Cukup berikan link di file README.md Anda.
+*.csv
+*.xlsx
+data/
