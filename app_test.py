@@ -315,12 +315,12 @@ def create_scatter_plot_with_patient(df, patient_hb, patient_mcv, patient_type):
 
 # Streamlit UI
 st.set_page_config(
-    page_title="Sistem Klasifikasi Anemia Advanced",
+    page_title="Sistem Klasifikasi Anemia",
     page_icon="🏥",
     layout="wide"
 )
 
-st.title("🏥 Sistem Klasifikasi Anemia Advanced 🏥")
+st.title("Sistem Klasifikasi Anemia")
 st.header("Dengan Visualisasi Logika Fuzzy Mamdani")
 
 st.warning(

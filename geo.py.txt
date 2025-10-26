@@ -1,0 +1,58 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Fungsi trimf (segitiga)
+def trimf(x, a, b, c):
+    return np.maximum(np.minimum((x-a)/(b-a), (c-x)/(c-b)), 0)
+
+# Fungsi trapmf (trapesium)
+def trapmf(x, a, b, c, d):
+    return np.maximum(np.minimum(np.minimum((x-a)/(b-a), 1), (d-x)/(d-c)), 0)
+
+# =========================
+# Contoh 1: Hb "Sedang" (trimf 8,9,10) dengan input Hb=9.8
+# =========================
+x = np.linspace(7,11,200)
+y = trimf(x, 8, 9, 10)
+
+plt.figure(figsize=(7,5))
+plt.plot(x, y, 'b', linewidth=2, label="Hb Sedang [8,9,10]")
+
+# titik input Hb = 9.8
+input_val = 9.8
+mu_val = trimf(input_val, 8, 9, 10)
+
+# garis bantu
+plt.axvline(input_val, color='r', linestyle='--')
+plt.axhline(mu_val, color='r', linestyle='--')
+plt.plot(input_val, mu_val, 'ro', label=f"μ= {mu_val:.2f}")
+
+plt.title("Geometri Fungsi Hb Sedang dengan Input Hb=9.8")
+plt.xlabel("Hb (g/dL)")
+plt.ylabel("μ(Hb)")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# =========================
+# Contoh 2: MCV "Normal" (trimf 79,88,96) dengan input MCV=85.3
+# =========================
+x = np.linspace(75,100,200)
+y = trimf(x, 79, 88, 96)
+
+plt.figure(figsize=(7,5))
+plt.plot(x, y, 'g', linewidth=2, label="MCV Normal [79,88,96]")
+
+input_val = 85.3
+mu_val = trimf(input_val, 79, 88, 96)
+
+plt.axvline(input_val, color='r', linestyle='--')
+plt.axhline(mu_val, color='r', linestyle='--')
+plt.plot(input_val, mu_val, 'ro', label=f"μ= {mu_val:.2f}")
+
+plt.title("Geometri Fungsi MCV Normal dengan Input MCV=85.3")
+plt.xlabel("MCV (fL)")
+plt.ylabel("μ(MCV)")
+plt.legend()
+plt.grid(True)
+plt.show()
