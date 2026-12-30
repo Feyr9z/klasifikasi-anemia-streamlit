@@ -6,7 +6,7 @@ An interactive educational web application built with **Streamlit** that classif
 
 ## Screenshots
 
-_Screenshots coming soon._
+![Anemia Classification App](docs/screenshots/home.png)
 
 ## Features
 
