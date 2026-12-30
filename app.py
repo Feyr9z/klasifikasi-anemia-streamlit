@@ -114,30 +114,14 @@ def klasifikasi_anemia(hb_val, mcv_val, mchc_val):
 
 
 # ---------------------------------------------------------------------------
-# Plotly Helpers (Dark Navy + Cyan Clinical Theme)
+# Plotly Helpers (Dark Navy + Cyan Clinical Theme — Zero-Overlap Layout)
 # ---------------------------------------------------------------------------
-PLOT_LAYOUT_BASE = dict(
-    paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(15,23,42,0.45)",
-    font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color="#cbd5e1", size=12),
-    margin=dict(l=44, r=24, t=48, b=44),
-    legend=dict(
-        orientation="h",
-        yanchor="bottom",
-        y=1.02,
-        xanchor="right",
-        x=1,
-        bgcolor="rgba(0,0,0,0)",
-        font=dict(size=11, color="#94a3b8"),
-    ),
-)
-
 GRID_COLOR = "rgba(148,163,184,0.14)"
 
 
 def create_membership_plot(membership_var, var_name, current_val):
     fig = go.Figure()
-    palette = ['#f43f5e', '#f59e0b', '#38bdf8', '#22d3ee', '#818cf8']
+    palette = ['#f43f5e', '#f59e0b', '#38bdf8', '#22d3ee', '#a78bfa']
 
     for i, (label, mf) in enumerate(membership_var.terms.items()):
         y_vals = fuzz.interp_membership(membership_var.universe, mf.mf, membership_var.universe)
@@ -153,22 +137,36 @@ def create_membership_plot(membership_var, var_name, current_val):
         ))
 
     if current_val is not None:
+        u_min, u_max = float(membership_var.universe.min()), float(membership_var.universe.max())
+        pos = "top left" if current_val > (u_min + (u_max - u_min) * 0.72) else "top right"
         fig.add_vline(
             x=current_val,
             line_dash="dash",
             line_color="#22d3ee",
             line_width=2,
-            annotation_text=f"Input: {current_val:.1f}",
+            annotation_text=f" {current_val:.1f} ",
+            annotation_position=pos,
             annotation_font=dict(color="#a5f3fc", size=11),
-            annotation_bgcolor="rgba(8,51,68,0.85)",
+            annotation_bgcolor="rgba(8,51,68,0.9)",
         )
 
     fig.update_layout(
-        **PLOT_LAYOUT_BASE,
-        title=dict(text=f"Fungsi Keanggotaan — {var_name}", font=dict(size=14, color="#f8fafc")),
-        xaxis=dict(title=var_name, gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
-        yaxis=dict(title="Derajat Keanggotaan", range=[0, 1.08], gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
-        height=350,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(15,23,42,0.55)",
+        font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color="#cbd5e1", size=12),
+        margin=dict(l=52, r=20, t=22, b=86),
+        xaxis=dict(title=dict(text=var_name, standoff=10), gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
+        yaxis=dict(title=dict(text="Derajat", standoff=8), range=[0, 1.15], gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.26,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(size=11, color="#cbd5e1"),
+        ),
+        height=340,
     )
     return fig
 
@@ -260,8 +258,9 @@ def create_scatter_plot_with_patient(df, patient_hb, patient_mcv, patient_type):
             'Normositik Normokromik': '#38bdf8',
             'Makrositik': '#a78bfa',
         },
-        opacity=0.8,
+        opacity=0.82,
     )
+    fig.update_traces(marker=dict(size=8))
     fig.add_scatter(
         x=[patient_mcv],
         y=[patient_hb],
@@ -269,17 +268,50 @@ def create_scatter_plot_with_patient(df, patient_hb, patient_mcv, patient_type):
         marker=dict(size=15, color='#22d3ee', symbol='diamond', line=dict(width=2, color='#ffffff')),
         name=f'Pasien ({patient_type})',
     )
-    fig.add_hline(y=12.0, line_dash="dash", line_color="#22d3ee", line_width=1.4,
-                  annotation_text="Batas Normal Hb (12 g/dL)", annotation_font=dict(color="#a5f3fc", size=11))
-    fig.add_vline(x=80, line_dash="dot", line_color="#64748b", annotation_text="MCV 80", annotation_font=dict(size=10))
-    fig.add_vline(x=96, line_dash="dot", line_color="#64748b", annotation_text="MCV 96", annotation_font=dict(size=10))
+    fig.add_hline(
+        y=12.0,
+        line_dash="dash",
+        line_color="#22d3ee",
+        line_width=1.4,
+        annotation_text="Batas Normal Hb (12 g/dL)",
+        annotation_position="top right",
+        annotation_font=dict(color="#a5f3fc", size=11),
+    )
+    fig.add_vline(
+        x=80,
+        line_dash="dot",
+        line_color="rgba(148,163,184,0.5)",
+        annotation_text="MCV 80",
+        annotation_position="bottom left",
+        annotation_font=dict(color="#94a3b8", size=10),
+    )
+    fig.add_vline(
+        x=96,
+        line_dash="dot",
+        line_color="rgba(148,163,184,0.5)",
+        annotation_text="MCV 96",
+        annotation_position="bottom right",
+        annotation_font=dict(color="#94a3b8", size=10),
+    )
 
     fig.update_layout(
-        **PLOT_LAYOUT_BASE,
-        title=dict(text="Posisi Pasien terhadap Distribusi Simulasi", font=dict(size=14, color="#f8fafc")),
-        xaxis=dict(title="MCV (fL)", gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
-        yaxis=dict(title="Hemoglobin (g/dL)", gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
-        height=440,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(15,23,42,0.55)",
+        font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color="#cbd5e1", size=12),
+        margin=dict(l=54, r=24, t=24, b=96),
+        xaxis=dict(title=dict(text="MCV (fL)", standoff=10), gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
+        yaxis=dict(title=dict(text="Hemoglobin (g/dL)", standoff=10), gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR),
+        legend=dict(
+            title=dict(text=""),
+            orientation="h",
+            yanchor="top",
+            y=-0.22,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(size=11, color="#cbd5e1"),
+        ),
+        height=470,
     )
     return fig
 
@@ -508,6 +540,74 @@ st.markdown(
         font-family: 'JetBrains Mono', monospace;
         color: #e2e8f0;
         font-size: 0.75rem;
+      }
+
+      .section-heading {
+        font-size: 1.15rem;
+        font-weight: 600;
+        color: #f8fafc;
+        margin: 0.25rem 0 0.2rem 0;
+        letter-spacing: -0.015em;
+      }
+      .section-desc {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin: 0 0 0.85rem 0;
+      }
+      .chart-header {
+        margin: 0.6rem 0 0.15rem 0;
+      }
+      .chart-title {
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: #f1f5f9;
+        margin: 0;
+      }
+      .chart-sub {
+        font-size: 0.78rem;
+        color: #64748b;
+        margin: 0.15rem 0 0 0;
+      }
+      .param-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin: 0.25rem 0 1rem 0;
+      }
+      .param-pill {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(30, 41, 59, 0.95);
+        border-radius: 999px;
+        padding: 0.3rem 0.85rem;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.76rem;
+        color: #cbd5e1;
+      }
+      .param-pill strong { color: #22d3ee; }
+      .deg-row {
+        margin-bottom: 0.75rem;
+      }
+      .deg-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        margin-bottom: 0.28rem;
+      }
+      .deg-val {
+        font-family: 'JetBrains Mono', monospace;
+        color: #67e8f9;
+      }
+      .deg-track {
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(30, 41, 59, 0.9);
+        overflow: hidden;
+      }
+      .deg-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #06b6d4, #22d3ee);
       }
     </style>
     """,
@@ -744,40 +844,81 @@ elif section == "Visualisasi Fuzzy":
 
     jenis_anemia, tingkat_keparahan, membership_data = st.session_state['results']
 
+    st.markdown('<h2 class="section-heading">Visualisasi Fungsi Keanggotaan Fuzzy</h2>', unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="param-strip">
+            <span class="param-pill">Hb: <strong>{hb:.1f} g/dL</strong></span>
+            <span class="param-pill">MCV: <strong>{mcv:.1f} fL</strong></span>
+            <span class="param-pill">MCHC: <strong>{mchc:.1f} g/dL</strong></span>
+            <span class="param-pill">Hasil: <strong>{jenis_anemia} ({tingkat_keparahan})</strong></span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     tab1, tab2, tab3 = st.tabs(["Variabel Input", "Variabel Output", "Derajat Aktivasi"])
 
     with tab1:
-        c1, c2 = st.columns(2)
+        st.markdown(
+            '<div class="chart-header"><p class="chart-title">Fungsi Keanggotaan — Hemoglobin (g/dL)</p><p class="chart-sub">Menentukan derajat keparahan anemia (Berat, Sedang, Ringan, Normal)</p></div>',
+            unsafe_allow_html=True,
+        )
+        st.plotly_chart(create_membership_plot(membership_data['hb'], "Hemoglobin (g/dL)", hb), use_container_width=True)
+
+        c1, c2 = st.columns(2, gap="large")
         with c1:
-            st.plotly_chart(create_membership_plot(membership_data['hb'], "Hemoglobin (g/dL)", hb), use_container_width=True)
+            st.markdown(
+                '<div class="chart-header"><p class="chart-title">Fungsi Keanggotaan — MCV (fL)</p><p class="chart-sub">Klasifikasi ukuran eritrosit (Rendah, Normal, Tinggi)</p></div>',
+                unsafe_allow_html=True,
+            )
             st.plotly_chart(create_membership_plot(membership_data['mcv'], "MCV (fL)", mcv), use_container_width=True)
         with c2:
+            st.markdown(
+                '<div class="chart-header"><p class="chart-title">Fungsi Keanggotaan — MCHC (g/dL)</p><p class="chart-sub">Konsentrasi hemoglobin eritrosit (Rendah, Normal, Tinggi)</p></div>',
+                unsafe_allow_html=True,
+            )
             st.plotly_chart(create_membership_plot(membership_data['mchc'], "MCHC (g/dL)", mchc), use_container_width=True)
 
     with tab2:
-        c1, c2 = st.columns(2)
+        c1, c2 = st.columns(2, gap="large")
         with c1:
-            st.plotly_chart(create_membership_plot(membership_data['jenis'], "Jenis Anemia", membership_data['jenis_val']), use_container_width=True)
+            st.markdown(
+                f'<div class="chart-header"><p class="chart-title">Output — Jenis Anemia</p><p class="chart-sub">Nilai defuzzifikasi: {membership_data["jenis_val"]:.2f} ({jenis_anemia})</p></div>',
+                unsafe_allow_html=True,
+            )
+            st.plotly_chart(create_membership_plot(membership_data['jenis'], "Skor Jenis Anemia", membership_data['jenis_val']), use_container_width=True)
         with c2:
-            st.plotly_chart(create_membership_plot(membership_data['tingkat'], "Tingkat Keparahan", membership_data['tingkat_val']), use_container_width=True)
+            st.markdown(
+                f'<div class="chart-header"><p class="chart-title">Output — Tingkat Keparahan</p><p class="chart-sub">Nilai defuzzifikasi: {membership_data["tingkat_val"]:.2f} ({tingkat_keparahan})</p></div>',
+                unsafe_allow_html=True,
+            )
+            st.plotly_chart(create_membership_plot(membership_data['tingkat'], "Skor Keparahan", membership_data['tingkat_val']), use_container_width=True)
 
     with tab3:
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.markdown("##### Hemoglobin")
-            for label, mf in membership_data['hb'].terms.items():
-                deg = fuzz.interp_membership(membership_data['hb'].universe, mf.mf, hb)
-                st.metric(label.capitalize(), f"{deg:.3f}")
-        with c2:
-            st.markdown("##### MCV")
-            for label, mf in membership_data['mcv'].terms.items():
-                deg = fuzz.interp_membership(membership_data['mcv'].universe, mf.mf, mcv)
-                st.metric(label.capitalize(), f"{deg:.3f}")
-        with c3:
-            st.markdown("##### MCHC")
-            for label, mf in membership_data['mchc'].terms.items():
-                deg = fuzz.interp_membership(membership_data['mchc'].universe, mf.mf, mchc)
-                st.metric(label.capitalize(), f"{deg:.3f}")
+        st.markdown('<p class="section-desc">Nilai derajat keanggotaan (0.000 – 1.000) untuk masing-masing himpunan fuzzy berdasarkan input saat ini.</p>', unsafe_allow_html=True)
+        c1, c2, c3 = st.columns(3, gap="medium")
+
+        def render_degree_card(col, title, var_obj, current):
+            rows_html = ""
+            for label, mf in var_obj.terms.items():
+                deg = float(fuzz.interp_membership(var_obj.universe, mf.mf, current))
+                pct = max(0, min(100, deg * 100))
+                rows_html += (
+                    f'<div class="deg-row">'
+                    f'<div class="deg-top"><span>{label.capitalize()}</span><span class="deg-val">{deg:.3f}</span></div>'
+                    f'<div class="deg-track"><div class="deg-fill" style="width:{pct:.1f}%"></div></div>'
+                    f'</div>'
+                )
+            with col:
+                st.markdown(
+                    f'<div class="clinical-card"><div class="card-label" style="margin-bottom:0.9rem;">{title}</div>{rows_html}</div>',
+                    unsafe_allow_html=True,
+                )
+
+        render_degree_card(c1, f"Hemoglobin ({hb:.1f} g/dL)", membership_data['hb'], hb)
+        render_degree_card(c2, f"MCV ({mcv:.1f} fL)", membership_data['mcv'], mcv)
+        render_degree_card(c3, f"MCHC ({mchc:.1f} g/dL)", membership_data['mchc'], mchc)
 
 
 # ---------------------------------------------------------------------------
@@ -789,24 +930,39 @@ elif section == "Analisis Distribusi":
         st.session_state['results'] = klasifikasi_anemia(hb, mcv, mchc)
         st.session_state['input_values'] = (hb, mcv, mchc)
 
-    jenis_anemia, _, _ = st.session_state['results']
+    jenis_anemia, tingkat_keparahan, _ = st.session_state['results']
     df_sample = create_classification_distribution()
+
+    st.markdown('<h2 class="section-heading">Analisis Distribusi Pola Anemia</h2>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="section-desc">Perbandingan posisi nilai Hb dan MCV pasien (penanda berlian cyan) terhadap 100 sampel simulasi empat kategori anemia.</p>',
+        unsafe_allow_html=True,
+    )
 
     st.plotly_chart(create_scatter_plot_with_patient(df_sample, hb, mcv, jenis_anemia), use_container_width=True)
 
-    c1, c2 = st.columns(2)
+    st.markdown("")
+    c1, c2 = st.columns(2, gap="large")
     with c1:
-        st.markdown("#### Ringkasan Statistik Simulasi")
+        st.markdown(
+            '<div class="chart-header"><p class="chart-title">Ringkasan Statistik Simulasi</p><p class="chart-sub">Rata-rata dan standar deviasi per kategori morfologi</p></div>',
+            unsafe_allow_html=True,
+        )
         stats_df = df_sample.groupby('Jenis').agg(
-            Hb_Rata=('Hemoglobin', 'mean'),
-            Hb_SD=('Hemoglobin', 'std'),
-            MCV_Rata=('MCV', 'mean'),
-            MCV_SD=('MCV', 'std'),
+            **{
+                'Rata-rata Hb': ('Hemoglobin', 'mean'),
+                'SD Hb': ('Hemoglobin', 'std'),
+                'Rata-rata MCV': ('MCV', 'mean'),
+                'SD MCV': ('MCV', 'std'),
+            }
         ).round(2)
         st.dataframe(stats_df, use_container_width=True)
 
     with c2:
-        st.markdown("#### Status Parameter Pasien")
+        st.markdown(
+            '<div class="chart-header"><p class="chart-title">Status Parameter Pasien</p><p class="chart-sub">Evaluasi terhadap rentang normal WHO</p></div>',
+            unsafe_allow_html=True,
+        )
         patient_df = pd.DataFrame({
             'Parameter': ['Hemoglobin (g/dL)', 'MCV (fL)', 'MCHC (g/dL)'],
             'Nilai': [hb, mcv, mchc],
