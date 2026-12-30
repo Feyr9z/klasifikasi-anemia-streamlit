@@ -453,6 +453,62 @@ st.markdown(
         border-color: rgba(34, 211, 238, 0.55);
         color: #a5f3fc;
       }
+
+      /* Sidebar navigation buttons */
+      [data-testid="stSidebar"] .stButton {
+        margin-bottom: -0.35rem;
+      }
+      [data-testid="stSidebar"] .stButton > button {
+        justify-content: flex-start;
+        text-align: left;
+        padding: 0.62rem 0.9rem;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.18s ease;
+      }
+      [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+        background: transparent;
+        border: 1px solid transparent;
+        color: #94a3b8;
+      }
+      [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
+        background: rgba(30, 41, 59, 0.65);
+        border-color: rgba(51, 65, 85, 0.7);
+        color: #f1f5f9;
+      }
+      [data-testid="stSidebar"] .stButton > button[kind="primary"] {
+        background: rgba(34, 211, 238, 0.14);
+        border: 1px solid rgba(34, 211, 238, 0.38);
+        color: #67e8f9;
+        font-weight: 600;
+        box-shadow: inset 3px 0 0 #22d3ee;
+      }
+      [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {
+        background: rgba(34, 211, 238, 0.2);
+        color: #a5f3fc;
+      }
+
+      .who-ref-card {
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(30, 41, 59, 0.95);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        font-size: 0.78rem;
+      }
+      .who-ref-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.28rem 0;
+        color: #94a3b8;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+      }
+      .who-ref-row:last-child { border-bottom: none; padding-bottom: 0; }
+      .who-ref-val {
+        font-family: 'JetBrains Mono', monospace;
+        color: #e2e8f0;
+        font-size: 0.75rem;
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -474,35 +530,48 @@ if 'hb_input' not in st.session_state:
     st.session_state.mcv_input = 74.0
     st.session_state.mchc_input = 30.2
 
+if 'active_section' not in st.session_state:
+    st.session_state.active_section = "Input & Klasifikasi"
+
 
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
+NAV_ITEMS = [
+    ("Input & Klasifikasi", "01"),
+    ("Visualisasi Fuzzy", "02"),
+    ("Analisis Distribusi", "03"),
+    ("Referensi Medis", "04"),
+]
+
 with st.sidebar:
     st.markdown('<div class="eyebrow">Hematologi · DSS</div>', unsafe_allow_html=True)
     st.markdown("### Klasifikasi Anemia")
     st.caption("Inferensi Fuzzy Mamdani berbasis parameter Hb, MCV, dan MCHC.")
     st.divider()
 
-    section = st.radio(
-        "Menu",
-        [
-            "Input & Klasifikasi",
-            "Visualisasi Fuzzy",
-            "Analisis Distribusi",
-            "Referensi Medis",
-        ],
-        label_visibility="collapsed",
-    )
+    st.markdown('<div class="card-label" style="margin-bottom:0.6rem;">Navigasi</div>', unsafe_allow_html=True)
+    for label, num in NAV_ITEMS:
+        is_active = st.session_state.active_section == label
+        if st.button(
+            f"{num}  ·  {label}",
+            key=f"nav_{label}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.active_section = label
+            st.rerun()
+
+    section = st.session_state.active_section
 
     st.divider()
     st.markdown(
         """
-        <div style="font-size:0.76rem; color:#64748b; line-height:1.55;">
-            <strong style="color:#94a3b8;">Rentang Rujukan WHO</strong><br/>
-            Hb: 12.0 – 16.0 g/dL<br/>
-            MCV: 80 – 96 fL<br/>
-            MCHC: 32 – 36 g/dL
+        <div class="who-ref-card">
+            <div class="card-label" style="margin-bottom:0.5rem;">Rentang Rujukan WHO</div>
+            <div class="who-ref-row"><span>Hemoglobin</span><span class="who-ref-val">12.0 – 16.0 g/dL</span></div>
+            <div class="who-ref-row"><span>MCV</span><span class="who-ref-val">80 – 96 fL</span></div>
+            <div class="who-ref-row"><span>MCHC</span><span class="who-ref-val">32 – 36 g/dL</span></div>
         </div>
         """,
         unsafe_allow_html=True,
