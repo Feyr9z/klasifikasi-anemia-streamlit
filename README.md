@@ -1,91 +1,71 @@
-Sistem Pendukung Klasifikasi Anemia
-# 🏥 Sistem Klasifikasi Anemia Berbasis Logika Fuzzy Mamdani
+# Anemia Classification System (Fuzzy Mamdani)
 
-## 📘 Deskripsi
-Aplikasi ini merupakan sistem edukasi untuk **klasifikasi jenis dan tingkat keparahan anemia** menggunakan metode **Fuzzy Mamdani**.
-Dibangun dengan framework **Streamlit** agar dapat dijalankan secara interaktif melalui browser.
+An interactive educational web application built with **Streamlit** that classifies anemia types and severity levels using **Fuzzy Mamdani** logic based on hematology lab parameters.
 
----
+**Live demo:** coming soon.
 
-## ⚙️ Fitur Utama
-- Analisis input: Hemoglobin (Hb), MCV, dan MCHC
-- Klasifikasi jenis anemia: Mikrositik Hipokromik, Mikrositik Normokromik, Normositik Normokromik, Makrositik
-- Penentuan tingkat keparahan: Normal, Ringan, Sedang, Berat
-- Visualisasi fungsi keanggotaan fuzzy
-- Radar chart dan distribusi pola anemia
-- Referensi medis dari WHO & literatur hematologi
+## Screenshots
 
----
+_Screenshots coming soon._
 
-## 🧩 Persyaratan Sistem
-- Python **3.10 atau lebih baru**
-- Browser modern (Chrome, Edge, Firefox)
-- Paket library terinstal melalui `requirements.txt`
+## Features
 
----
+- **Hematology Input Analysis**: Accepts Hemoglobin (Hb), Mean Corpuscular Volume (MCV), and Mean Corpuscular Hemoglobin Concentration (MCHC).
+- **Anemia Type Classification**: Identifies Microcytic Hypochromic, Microcytic Normochromic, Normocytic Normochromic, and Macrocytic patterns.
+- **Severity Assessment**: Evaluates severity across Normal, Mild, Moderate, and Severe levels using Fuzzy Mamdani inference.
+- **Interactive Visualizations**: Displays fuzzy membership functions, radar charts, and simulated distribution plots with Plotly.
+- **Medical Reference Section**: Includes WHO thresholds, anemia classifications, and hematology literature references.
 
-## 🛠️ Instalasi
+### App Navigation
 
-1. **Ekstrak file ZIP proyek ini** ke folder pilihan Anda
-2. **Buka Command Prompt / Terminal**, lalu masuk ke folder tersebut:
-   ```bash
-   cd anemia_fuzzy
-   ```
-3. **Buat virtual environment (disarankan)**
-   ```bash
-   python -m venv venv
-   ```
-4. **Aktifkan environment**
-   - Windows:
-     ```bash
-     venv\Scripts\activate
-     ```
-   - macOS/Linux:
-     ```bash
-     source venv/bin/activate
-     ```
-5. **Instal semua dependensi**
-   ```bash
-   pip install -r requirements.txt
-   ```
+| Page | Purpose |
+|---|---|
+| Input & Classification | Enter patient Hb, MCV, and MCHC values to view classification results |
+| Fuzzy Visualization | Inspect fuzzy membership functions |
+| Distribution Analysis | View patient position within simulated distribution charts |
+| Medical Information | Reference normal values, classifications, and WHO guidelines |
 
----
+## Tech Stack
 
-## 🚀 Menjalankan Aplikasi
-Setelah instalasi selesai, jalankan:
+- **Language**: Python 3.10 / 3.11
+- **Web Framework**: Streamlit
+- **Fuzzy Logic**: `scikit-fuzzy`
+- **Data & Visualization**: NumPy, Pandas, Plotly
+
+## Getting Started
+
+### Prerequisites
+- Python 3.10 or 3.11 (recommended for pinned `numpy==1.26.4` compatibility)
+
+### 1. Clone and create a virtual environment
+```bash
+git clone https://github.com/Feyr9z/klasifikasi-anemia-streamlit.git
+cd klasifikasi-anemia-streamlit
+python -m venv venv
+```
+
+### 2. Activate the environment and install dependencies
+- **Linux / macOS**:
+  ```bash
+  source venv/bin/activate
+  pip install -r requirements.txt
+  ```
+- **Windows**:
+  ```bash
+  venv\Scripts\activate
+  pip install -r requirements.txt
+  ```
+
+### 3. Run the application
 ```bash
 streamlit run app.py
 ```
-Aplikasi akan terbuka di browser di alamat:
-```
-http://localhost:8501
-```
+Open `http://localhost:8501` in your browser.
+
+## Disclaimer
+
+This application is intended for **educational and simulation purposes only** and is not a substitute for professional medical diagnosis. Always consult a qualified healthcare professional.
 
 ---
 
-## 🧭 Navigasi Aplikasi
-| Menu | Fungsi |
-|------|---------|
-| 🔬 **Input & Klasifikasi** | Memasukkan data pasien dan melihat hasil klasifikasi |
-| 📊 **Visualisasi Fuzzy** | Menampilkan bentuk fungsi keanggotaan fuzzy |
-| 📈 **Analisis Distribusi** | Melihat posisi pasien dalam grafik distribusi data simulasi |
-| ℹ️ **Informasi Medis** | Menampilkan nilai normal, klasifikasi anemia, dan referensi medis |
-
----
-
-## 🧰 Troubleshooting
-| Masalah | Solusi |
-|----------|--------|
-| `streamlit` tidak dikenali | Pastikan environment sudah diaktifkan |
-| Error modul tidak ditemukan | Jalankan `pip install -r requirements.txt` |
-| Browser tidak terbuka otomatis | Ketik manual `http://localhost:8501` di browser |
-
----
-
-## 📚 Lisensi & Catatan
-Proyek ini bersifat **edukatif dan simulatif**, bukan untuk diagnosis medis resmi.
-Selalu konsultasikan hasil analisis dengan tenaga medis profesional.
-
----
-
-© 2025 — *Sistem Klasifikasi Anemia Berbasis Logika Fuzzy Mamdani*
+Built by Muhammad Arief Prasmari — https://prasmari.my.id
