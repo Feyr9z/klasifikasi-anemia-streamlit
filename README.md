@@ -2,7 +2,7 @@
 
 An interactive educational web application built with **Streamlit** that classifies anemia types and severity levels using **Fuzzy Mamdani** logic based on hematology lab parameters.
 
-**Live demo:** coming soon.
+**Live demo:** https://klasifikasi-anemia-app.streamlit.app/
 
 ## Screenshots
 
